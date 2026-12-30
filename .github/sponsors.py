@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+import traceback
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -36,7 +37,7 @@ def sponsors(uid, token):
                    for flag in ("anonymous", "is_anonymous", "is_hidden", "is_hide")):
                 continue
             if user["user_id"] != uid and user["name"] and "匿名" not in user["name"]:
-                users[user["user_id"]] = user["name"]
+                users[user["user_id"]] = (user["name"], (user.get("avatar") or "").split("?")[0])
         if page >= int(data["total_page"]):
             return users
     raise RuntimeError("Pagination limit")
@@ -108,10 +109,17 @@ def render(entries):
 def main():
     uid, token = os.environ.pop("AFDIAN_USER_ID"), os.environ.pop("AFDIAN_TOKEN")
     users = sponsors(uid, token)
-    print("Sponsor API OK")
+    print("Sponsor API OK", flush=True)
     board = public_board()
-    entries = [(name, url) for key, (name, url) in board.items() if name and users.get(key) == name]
-    print("Public profiles:", len(board), "matched:", len(entries))
+    entries = []
+    for key, (name, url) in board.items():
+        if not name or not url or "匿名" in name:
+            continue
+        # Some API profiles use a different identifier from the public page.
+        same_profile = (name, url.split("?")[0]) in users.values()
+        if users.get(key, (None,))[0] == name or same_profile:
+            entries.append((name, url))
+    print("Public profiles:", len(board), "matched:", len(entries), flush=True)
     if board and not entries:
         raise ValueError("Profile matching failed")
     Path("sponsors.svg").write_text(render(entries))
@@ -121,4 +129,6 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as error:
-        raise SystemExit(f"Board refresh failed: {type(error).__name__} in {__import__('traceback').extract_tb(error.__traceback__)[1].name}") from None
+        frames = traceback.extract_tb(error.__traceback__)
+        line = [f.lineno for f in frames if f.filename == __file__][-1]
+        raise SystemExit(f"Board refresh failed: {type(error).__name__} at line {line}") from None
