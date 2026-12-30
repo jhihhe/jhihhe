@@ -1,0 +1,124 @@
+"""Render the public Afdian monthly list for @Jhihhe."""
+import base64
+import hashlib
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import time
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+
+def sponsors(uid, token):
+    users = {}
+    for page in range(1, 101):
+        params = json.dumps({"page": page}, separators=(",", ":"))
+        ts = int(time.time())
+        message = f"{token}params{params}ts{ts}user_id{uid}"
+        payload = dict(user_id=uid, params=params, ts=ts,
+                       sign=hashlib.md5(message.encode()).hexdigest())
+        request = Request("https://afdian.com/api/open/query-sponsor",
+                          json.dumps(payload).encode(), {"Content-Type": "application/json"})
+        with urlopen(request, timeout=25) as response:
+            result = json.load(response)
+        if result["ec"] != 200:
+            raise ValueError("API rejected request")
+        data = result["data"]
+        for row in data["list"]:
+            user = row["user"]
+            if any(obj.get(flag) not in (None, 0, "0", False, "")
+                   for obj in (row, user)
+                   for flag in ("anonymous", "is_anonymous", "is_hidden", "is_hide")):
+                continue
+            if user["user_id"] != uid and user["name"] and "匿名" not in user["name"]:
+                users[user["user_id"]] = user["name"]
+        if page >= int(data["total_page"]):
+            return users
+    raise RuntimeError("Pagination limit")
+
+
+class Board(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.people = {}
+        self.uid = None
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "a":
+            href = attrs.get("href", "")
+            self.uid = href[3:] if href.startswith("/u/") else None
+        if tag == "img" and self.uid and "avatar-img" in attrs.get("class", "").split():
+            self.people[self.uid] = (attrs.get("alt"), attrs.get("src"))
+
+    def handle_endtag(self, tag):
+        if tag == "a":
+            self.uid = None
+
+
+def public_board():
+    chrome = shutil.which("google-chrome") or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    with tempfile.TemporaryDirectory() as tmp:
+        command = [chrome, "--headless", "--disable-gpu", "--no-first-run",
+                   "--user-data-dir=" + tmp, "--virtual-time-budget=25000", "--dump-dom",
+                   "https://ifdian.net/a/Jhihhe?tab=sponsor"]
+        page = subprocess.check_output(command, timeout=75, stderr=subprocess.DEVNULL).decode()
+    if "月排行" not in page:
+        raise ValueError("Monthly board unavailable")
+    parser = Board()
+    parser.feed(page.split("月排行", 1)[1])
+    return parser.people
+
+
+def avatar(url):
+    if not re.fullmatch(r"https://(?:pic\d+|static\d+)\.afdiancdn\.com/[^\s]+", url):
+        raise ValueError("Unexpected avatar host")
+    with urlopen(Request(url, headers={"Referer": "https://ifdian.net/"}), timeout=15) as response:
+        kind = response.headers.get_content_type()
+        raw = response.read(250001)
+    if kind not in ("image/jpeg", "image/png", "image/webp", "image/gif") or not 0 < len(raw) <= 250000:
+        raise ValueError("Invalid avatar")
+    return f"data:{kind};base64," + base64.b64encode(raw).decode()
+
+
+def render(entries):
+    height = 36 + 154 * max(1, (len(entries) + 4) // 5)
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1000" height="{height}" viewBox="0 0 1000 {height}">',
+             '<defs><linearGradient id="bg"><stop stop-color="#091022"/><stop offset="1" stop-color="#192547"/></linearGradient><clipPath id="circle"><circle r="42"/></clipPath></defs>',
+             '<rect width="100%" height="100%" rx="20" fill="url(#bg)"/>',
+             '<g font-family="Arial, PingFang SC, sans-serif" fill="#edf5ff" font-size="20" text-anchor="middle">']
+    if not entries:
+        parts.append('<text x="500" y="101">本月暂无公开上榜的赞助者</text>')
+    for i, (name, url) in enumerate(entries):
+        n = min(5, len(entries) - i // 5 * 5)
+        x = 500 + (i % 5 - (n - 1) / 2) * 196
+        name = "".join(c for c in name if c.isprintable())
+        size = min(20, 300 / max(1, sum(1 if c.isascii() else 2 for c in name)))
+        parts.append(f'<g transform="translate({x} {76+i//5*154})"><circle r="46" fill="none" stroke="#96bafd" stroke-width="2"/>'
+                     f'<image xlink:href="{avatar(url)}" x="-42" y="-42" width="84" height="84" clip-path="url(#circle)" preserveAspectRatio="xMidYMid slice"/>'
+                     f'<text y="80" font-size="{size:.1f}">{html.escape(name)}</text></g>')
+    return "\n".join(parts + ["</g></svg>"])
+
+
+def main():
+    uid, token = os.environ.pop("AFDIAN_USER_ID"), os.environ.pop("AFDIAN_TOKEN")
+    users = sponsors(uid, token)
+    print("Sponsor API OK")
+    board = public_board()
+    entries = [(name, url) for key, (name, url) in board.items() if name and users.get(key) == name]
+    print("Public profiles:", len(board), "matched:", len(entries))
+    if board and not entries:
+        raise ValueError("Profile matching failed")
+    Path("sponsors.svg").write_text(render(entries))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        raise SystemExit(f"Board refresh failed: {type(error).__name__} in {__import__('traceback').extract_tb(error.__traceback__)[1].name}") from None
