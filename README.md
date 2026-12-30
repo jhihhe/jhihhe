@@ -46,6 +46,12 @@
   <img src="https://skillicons.dev/icons?i=swift,py,rust,js,apple,androidstudio,git,github,vscode&theme=dark" alt="Swift、Python、Rust、JavaScript、Apple、Android Studio、Git、GitHub、VS Code">
 </p>
 
+## ✦ Sponsors · 爱发电月榜
+
+<a href="https://ifdian.net/a/Jhihhe?tab=sponsor"><img width="100%" src="https://raw.githubusercontent.com/jhihhe/jhihhe/refs/heads/sponsors/sponsors.svg" alt="本月公开发电榜 · 点击查看爱发电原榜"></a>
+
+<p align="center">感谢每一位支持 Doula 的朋友，也谢谢选择匿名的你。</p>
+
 ## ✦ Connect · 交流与支持
 
 欢迎到[对应项目](https://github.com/jhihhe?tab=repositories)的 Issues 提建议或反馈问题。遇到故障时，请附上系统版本、工具版本和复现步骤。
