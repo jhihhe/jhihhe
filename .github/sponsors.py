@@ -64,16 +64,20 @@ class Board(HTMLParser):
 
 def public_board():
     chrome = shutil.which("google-chrome") or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    with tempfile.TemporaryDirectory() as tmp:
-        command = [chrome, "--headless", "--disable-gpu", "--no-first-run",
-                   "--user-data-dir=" + tmp, "--virtual-time-budget=25000", "--dump-dom",
-                   "https://ifdian.net/a/Jhihhe?tab=sponsor"]
-        page = subprocess.check_output(command, timeout=75, stderr=subprocess.DEVNULL).decode()
-    if "月排行" not in page:
-        raise ValueError("Monthly board unavailable")
-    parser = Board()
-    parser.feed(page.split("月排行", 1)[1])
-    return parser.people
+    for host in ("ifdian.net", "afdian.com"):
+        with tempfile.TemporaryDirectory() as tmp:
+            command = [chrome, "--headless", "--disable-gpu", "--no-first-run", "--lang=zh-CN",
+                       "--accept-lang=zh-CN", "--user-data-dir=" + tmp,
+                       "--virtual-time-budget=45000", "--dump-dom",
+                       f"https://{host}/a/Jhihhe?tab=sponsor"]
+            page = subprocess.check_output(command, timeout=85, stderr=subprocess.DEVNULL).decode()
+        parser = Board()
+        parser.feed(page)
+        print(host, "page bytes", len(page), "public avatars", len(parser.people),
+              "creator", "Jhihhe" in page, "month", "月排行" in page, flush=True)
+        if "Jhihhe" in page and (parser.people or "月排行" in page):
+            return parser.people
+    raise ValueError("Monthly board unavailable")
 
 
 def avatar(url):
