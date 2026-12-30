@@ -1,0 +1,47 @@
+name: Afdian sponsors
+on:
+  workflow_dispatch:
+    inputs:
+      preview:
+        type: boolean
+        description: Check the API without publishing
+        default: true
+  schedule:
+    - cron: '43 */6 * * *'
+permissions:
+  contents: write
+concurrency: afdian-sponsors
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Build public sponsor board
+        env:
+          AFDIAN_TOKEN: ${{ secrets.AFDIAN_TOKEN }}
+          AFDIAN_USER_ID: ${{ secrets.AFDIAN_USER_ID }}
+        run: python3 .github/sponsors.py
+      - name: Publish only the rendered board
+        if: ${{ !inputs.preview }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -s sponsors.svg
+          gh auth setup-git
+          mkdir board
+          mv sponsors.svg board/
+          cd board
+          git init -b sponsors
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          if git ls-remote --exit-code origin refs/heads/sponsors; then
+            git fetch --depth=1 origin sponsors
+            git reset --mixed FETCH_HEAD
+          fi
+          git add sponsors.svg
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Refresh public Afdian board"
+          git push origin sponsors
