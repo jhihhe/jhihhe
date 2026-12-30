@@ -80,20 +80,24 @@ def public_board():
     raise ValueError("Monthly board unavailable")
 
 
+cache = {}
+
+
 def avatar(url):
     if not re.fullmatch(r"https://(?:pic\d+|static\d+)\.afdiancdn\.com/[^\s]+", url):
         raise ValueError("Unexpected avatar host")
-    # GitHub's Markdown renderer proxies public images through Camo.
-    proxy = Request("https://api.github.com/markdown", json.dumps({"text": f"![]({url})"}).encode(),
-                    {"Content-Type": "application/json", "User-Agent": "jhihhe-profile"})
-    with urlopen(proxy, timeout=20) as response:
-        src = re.search(r'src="(https://camo.githubuser(?:content)?\.com/[^"]+)"', response.read().decode())
-    if not src:
-        raise ValueError("Missing image proxy")
-    with urlopen(src[1], timeout=20) as response:
-        raw = response.read(250001)
-    if len(raw) > 250000:
-        raise ValueError("Oversized avatar")
+    key = hashlib.sha256(url.split("?")[0].encode()).hexdigest()
+    if key in cache:
+        return cache[key]
+    for options in ([], ["--http1.1", "--tls-max", "1.2"]):
+        result = subprocess.run(["curl", "-fsS", "--max-time", "12", "--max-filesize", "250000",
+                                 *options, url], capture_output=True)
+        if result.returncode == 0:
+            raw = result.stdout
+            break
+        print("CDN failed", result.returncode, flush=True)
+    else:
+        raise ValueError("Unable to download avatar")
     if raw.startswith(b"RIFF") and raw[8:12] == b"WEBP":
         kind = "image/webp"
     elif raw.startswith(b"\xff\xd8\xff"):
@@ -121,7 +125,7 @@ def render(entries):
         name = "".join(c for c in name if c.isprintable())
         size = min(20, 300 / max(1, sum(1 if c.isascii() else 2 for c in name)))
         parts.append(f'<g transform="translate({x} {76+i//5*154})"><circle r="46" fill="none" stroke="#96bafd" stroke-width="2"/>'
-                     f'<image xlink:href="{avatar(url)}" x="-42" y="-42" width="84" height="84" clip-path="url(#circle)" preserveAspectRatio="xMidYMid slice"/>'
+                     f'<image id="img-{hashlib.sha256(url.split("?")[0].encode()).hexdigest()}" xlink:href="{avatar(url)}" x="-42" y="-42" width="84" height="84" clip-path="url(#circle)" preserveAspectRatio="xMidYMid slice"/>'
                      f'<text y="80" font-size="{size:.1f}">{html.escape(name)}</text></g>')
     return "\n".join(parts + ["</g></svg>"])
 
@@ -142,6 +146,12 @@ def main():
     print("Public profiles:", len(board), "matched:", len(entries), flush=True)
     if board and not entries:
         raise ValueError("Profile matching failed")
+    previous = "https://raw.githubusercontent.com/jhihhe/jhihhe/refs/heads/sponsors/sponsors.svg"
+    try:
+        with urlopen(previous, timeout=15) as response:
+            cache.update(re.findall(r'id="img-([a-f0-9]{64})" xlink:href="(data:image/[a-z]+;base64,[A-Za-z0-9+/=]+)"', response.read().decode()))
+    except OSError:
+        pass
     Path("sponsors.svg").write_text(render(entries))
 
 
