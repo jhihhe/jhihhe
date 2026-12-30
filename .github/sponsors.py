@@ -83,12 +83,9 @@ def public_board():
 cache = {}
 
 
-def avatar(url):
+def download(url):
     if not re.fullmatch(r"https://(?:pic\d+|static\d+)\.afdiancdn\.com/[^\s]+", url):
         raise ValueError("Unexpected avatar host")
-    key = hashlib.sha256(url.split("?")[0].encode()).hexdigest()
-    if key in cache:
-        return cache[key]
     for options in ([], ["--http1.1", "--tls-max", "1.2"]):
         result = subprocess.run(["curl", "-fsS", "--max-time", "12", "--max-filesize", "250000",
                                  *options, url], capture_output=True)
@@ -111,6 +108,21 @@ def avatar(url):
     return f"data:{kind};base64," + base64.b64encode(raw).decode()
 
 
+def avatar(url, name, probe=False):
+    key = hashlib.sha256(url.split("?")[0].encode()).hexdigest()
+    data = cache.get(key)
+    if not data or probe:
+        try:
+            data = download(url)
+            print("Downloaded fresh avatar")
+        except (OSError, ValueError):
+            if not data:
+                print("::warning::Avatar pending, retrying on next refresh")
+                return f'<circle r="42" fill="#364378"/><text y="12" font-size="34">{html.escape(name[:1])}</text>'
+    return (f'<image id="img-{key}" xlink:href="{data}" x="-42" y="-42" width="84" height="84" '
+            'clip-path="url(#circle)" preserveAspectRatio="xMidYMid slice"/>')
+
+
 def render(entries):
     height = 36 + 154 * max(1, (len(entries) + 4) // 5)
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1000" height="{height}" viewBox="0 0 1000 {height}">',
@@ -125,8 +137,8 @@ def render(entries):
         name = "".join(c for c in name if c.isprintable())
         size = min(20, 300 / max(1, sum(1 if c.isascii() else 2 for c in name)))
         parts.append(f'<g transform="translate({x} {76+i//5*154})"><circle r="46" fill="none" stroke="#96bafd" stroke-width="2"/>'
-                     f'<image id="img-{hashlib.sha256(url.split("?")[0].encode()).hexdigest()}" xlink:href="{avatar(url)}" x="-42" y="-42" width="84" height="84" clip-path="url(#circle)" preserveAspectRatio="xMidYMid slice"/>'
-                     f'<text y="80" font-size="{size:.1f}">{html.escape(name)}</text></g>')
+                     + avatar(url, name, i == 0 and os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch")
+                     + f'<text y="80" font-size="{size:.1f}">{html.escape(name)}</text></g>')
     return "\n".join(parts + ["</g></svg>"])
 
 
@@ -151,7 +163,7 @@ def main():
         with urlopen(previous, timeout=15) as response:
             cache.update(re.findall(r'id="img-([a-f0-9]{64})" xlink:href="(data:image/[a-z]+;base64,[A-Za-z0-9+/=]+)"', response.read().decode()))
     except OSError:
-        pass
+        raise RuntimeError("Previous board unavailable") from None
     Path("sponsors.svg").write_text(render(entries))
 
 
