@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="264" height="54" viewBox="0 0 264 54">
+  <defs><linearGradient id="purple"><stop stop-color="#7045ce"/><stop offset="1" stop-color="#8054d7"/></linearGradient></defs>
+  <rect width="264" height="54" rx="15" fill="url(#purple)"/>
+  <path fill="white" d="M33 10 17 30h11l-3 14 17-21H31z"/>
+  <text x="53" y="35" fill="white" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="21" font-weight="600">在爱发电为我发电</text>
+  <path d="M229 34l13-13m-12 0h12v12" stroke="white" stroke-width="2" fill="none"/>
+</svg>
