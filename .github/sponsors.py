@@ -83,17 +83,17 @@ def public_board():
 def avatar(url):
     if not re.fullmatch(r"https://(?:pic\d+|static\d+)\.afdiancdn\.com/[^\s]+", url):
         raise ValueError("Unexpected avatar host")
-    for ref in ("https://ifdian.net/", "https://afdian.com/", ""):
-        result = subprocess.run(["curl", "--silent", "--max-time", "15", "--fail",
-                                 "--max-filesize", "250000", "--retry", "1",
-                                 "--user-agent", "Mozilla/5.0", "--referer", ref,
-                                 "--write-out", "%{stderr}%{http_code}", url], capture_output=True)
-        if result.returncode == 0:
-            raw = result.stdout
-            break
-        print("CDN status", result.returncode, result.stderr[-3:].decode(), flush=True)
-    else:
-        raise ValueError("Avatar unavailable")
+    # GitHub's Markdown renderer proxies public images through Camo.
+    proxy = Request("https://api.github.com/markdown", json.dumps({"text": f"![]({url})"}).encode(),
+                    {"Content-Type": "application/json", "User-Agent": "jhihhe-profile"})
+    with urlopen(proxy, timeout=20) as response:
+        src = re.search(r'src="(https://camo.githubuser(?:content)?\.com/[^"]+)"', response.read().decode())
+    if not src:
+        raise ValueError("Missing image proxy")
+    with urlopen(src[1], timeout=20) as response:
+        raw = response.read(250001)
+    if len(raw) > 250000:
+        raise ValueError("Oversized avatar")
     if raw.startswith(b"RIFF") and raw[8:12] == b"WEBP":
         kind = "image/webp"
     elif raw.startswith(b"\xff\xd8\xff"):
