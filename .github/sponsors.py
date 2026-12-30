@@ -83,9 +83,17 @@ def public_board():
 def avatar(url):
     if not re.fullmatch(r"https://(?:pic\d+|static\d+)\.afdiancdn\.com/[^\s]+", url):
         raise ValueError("Unexpected avatar host")
-    raw = subprocess.check_output(["curl", "--fail", "--silent", "--max-time", "15",
-                                   "--max-filesize", "250000", "--retry", "2",
-                                   "--referer", "https://ifdian.net/", url])
+    for ref in ("https://ifdian.net/", "https://afdian.com/", ""):
+        result = subprocess.run(["curl", "--silent", "--max-time", "15", "--fail",
+                                 "--max-filesize", "250000", "--retry", "1",
+                                 "--user-agent", "Mozilla/5.0", "--referer", ref,
+                                 "--write-out", "%{stderr}%{http_code}", url], capture_output=True)
+        if result.returncode == 0:
+            raw = result.stdout
+            break
+        print("CDN status", result.returncode, result.stderr[-3:].decode(), flush=True)
+    else:
+        raise ValueError("Avatar unavailable")
     if raw.startswith(b"RIFF") and raw[8:12] == b"WEBP":
         kind = "image/webp"
     elif raw.startswith(b"\xff\xd8\xff"):
