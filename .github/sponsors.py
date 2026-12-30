@@ -83,10 +83,18 @@ def public_board():
 def avatar(url):
     if not re.fullmatch(r"https://(?:pic\d+|static\d+)\.afdiancdn\.com/[^\s]+", url):
         raise ValueError("Unexpected avatar host")
-    with urlopen(Request(url, headers={"Referer": "https://ifdian.net/"}), timeout=15) as response:
-        kind = response.headers.get_content_type()
-        raw = response.read(250001)
-    if kind not in ("image/jpeg", "image/png", "image/webp", "image/gif") or not 0 < len(raw) <= 250000:
+    raw = subprocess.check_output(["curl", "--fail", "--silent", "--max-time", "15",
+                                   "--max-filesize", "250000", "--retry", "2",
+                                   "--referer", "https://ifdian.net/", url])
+    if raw.startswith(b"RIFF") and raw[8:12] == b"WEBP":
+        kind = "image/webp"
+    elif raw.startswith(b"\xff\xd8\xff"):
+        kind = "image/jpeg"
+    elif raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        kind = "image/png"
+    elif raw.startswith((b"GIF87a", b"GIF89a")):
+        kind = "image/gif"
+    else:
         raise ValueError("Invalid avatar")
     return f"data:{kind};base64," + base64.b64encode(raw).decode()
 
