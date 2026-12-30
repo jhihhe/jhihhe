@@ -1,0 +1,36 @@
+name: Contribution snake
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4,16 * * *'
+permissions:
+  contents: write
+concurrency: contribution-snake
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3
+        with:
+          github_user_name: jhihhe
+          outputs: |
+            dist/light.svg?palette=github-light&color_snake=#7855db
+            dist/dark.svg?palette=github-dark&color_snake=#a78bfa
+      - name: Publish generated SVGs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          cd dist
+          test -s dark.svg && test -s light.svg
+          git init -b output
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          if git ls-remote --exit-code origin refs/heads/output; then
+            git fetch --depth=1 origin output
+            git reset --mixed FETCH_HEAD
+          fi
+          git add dark.svg light.svg
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Refresh contribution animations"
+          git push origin output
