@@ -6,9 +6,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jhihhe?tab=followers"><img src="https://img.shields.io/github/followers/jhihhe?style=flat-square&logo=github&color=19708c&labelColor=102236" alt="Followers"></a>
-  <a href="https://github.com/jhihhe?tab=repositories"><img src="https://img.shields.io/github/stars/jhihhe?affiliations=OWNER&style=flat-square&color=19708c&labelColor=102236" alt="Stars"></a>
-  <img src="https://komarev.com/ghpvc/?username=jhihhe&style=flat-square&color=19708c&label=Views" alt="Profile Views" />
+  <a href="https://github.com/jhihhe?tab=followers"><img src="https://img.shields.io/github/followers/jhihhe?style=flat-square&logo=github&color=19708c&labelColor=102236" alt="查看关注我的用户"></a>
+  <a href="https://github.com/jhihhe?tab=repositories"><img src="https://img.shields.io/github/stars/jhihhe?affiliations=OWNER&style=flat-square&color=19708c&labelColor=102236" alt="查看我的仓库及获星情况"></a>
+  <img src="https://komarev.com/ghpvc/?username=jhihhe&style=flat-square&color=19708c&label=Views" alt="个人主页访问次数" />
 </p>
 
 我维护抖音模块 **[Doula](https://github.com/jhihhe/Doula-Douyin-LSPosed)**。它通过 LSPosed 扩展播放和手势控制，用 Rust 识别媒体格式、编码 GIF 帧。
@@ -56,9 +56,9 @@ FN60G 的 [Python 校验脚本](https://github.com/jhihhe/FEVM-FN60G-Hackintosh/
 ## 开发动态 · Activity
 
 <p align="center">
-  <img width="486" src="https://github-readme-stats-fast.vercel.app/api?username=jhihhe&show_icons=true&include_all_commits=true&hide=contribs,issues&rank_icon=percentile&disable_animations=true&bg_color=090f20&title_color=7dd3fc&icon_color=a855f7&text_color=cbd5e1&border_color=1e293b&border_radius=14" alt="GitHub Stats" />
-  <img width="284" src="https://github-readme-stats-fast.vercel.app/api/top-langs/?username=jhihhe&layout=compact&langs_count=6&hide=html,css&disable_animations=true&bg_color=090f20&title_color=7dd3fc&text_color=cbd5e1&border_color=1e293b&border_radius=14" alt="Top Languages" /><br>
-  <img src="https://github-readme-stats-fast.vercel.app/api/streak?username=jhihhe&theme=tokyonight&background=090f20&ring=38bdf8&fire=a855f7&currStreakLabel=7dd3fc&sideLabels=94a3b8&currStreakNum=f8fafc&sideNums=f8fafc&dates=64748b&stroke=1e293b&border=1e293b&border_radius=14&date_format=M%20j%5B%2C%20Y%5D" alt="GitHub Streak" /><br>
+  <img width="486" src="https://github-readme-stats-fast.vercel.app/api?username=jhihhe&show_icons=true&include_all_commits=true&hide=contribs,issues&rank_icon=percentile&disable_animations=true&bg_color=090f20&title_color=7dd3fc&icon_color=a855f7&text_color=cbd5e1&border_color=1e293b&border_radius=14" alt="GitHub 提交、拉取请求与获星统计" />
+  <img width="284" src="https://github-readme-stats-fast.vercel.app/api/top-langs/?username=jhihhe&layout=compact&langs_count=6&hide=html,css&disable_animations=true&bg_color=090f20&title_color=7dd3fc&text_color=cbd5e1&border_color=1e293b&border_radius=14" alt="仓库中使用最多的六种编程语言" /><br>
+  <img src="https://github-readme-stats-fast.vercel.app/api/streak?username=jhihhe&theme=tokyonight&background=090f20&ring=38bdf8&fire=a855f7&currStreakLabel=7dd3fc&sideLabels=94a3b8&currStreakNum=f8fafc&sideNums=f8fafc&dates=64748b&stroke=1e293b&border=1e293b&border_radius=14&date_format=M%20j%5B%2C%20Y%5D" alt="GitHub 总贡献次数、当前和最长连续贡献天数" /><br>
   <img src="https://trophygithubreadmelang.cybee.dpdns.org/?username=jhihhe&theme=tokyonight&no-frame=true&no-bg=true&margin-w=12&margin-h=12&column=4&rank=SSS,SS,S,AAA,AA,A" alt="GitHub Trophies" />
 </p>
 
